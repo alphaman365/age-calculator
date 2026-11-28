@@ -9,7 +9,13 @@
 <meta property="og:title" content="আপনার বয়স কত? জেনে নিন এক চাপে">
 <meta property="og:description" content="বছর, মাস, দিন — পৃথিবীতে কত দিন কাটালেন, পরের জন্মদিন কবে, বঙ্গাব্দ ও হিজরি হিসাবেও।">
 <meta property="og:type" content="website">
-<meta property="og:image" content="icons/icon-512.png">
+<meta property="og:url" content="https://kamrul6888.github.io/age-calculator/">
+<meta property="og:image" content="https://kamrul6888.github.io/age-calculator/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="bn_BD">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://kamrul6888.github.io/age-calculator/">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -95,6 +101,9 @@
   .sheet { background: var(--card); border-radius: 20px; padding: 16px; width: 100%; max-width: 420px; max-height: 92vh; overflow: auto; }
   .sheet img { width: 100%; border-radius: 14px; display: block; }
   .sheet .btn { margin-top: 10px; }
+  .btn.fb { background: #1877f2; }
+  .btn.wa { background: #25d366; }
+  .center { text-align: center; margin: 10px 0 0; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -154,14 +163,15 @@
 
 <div id="modal" hidden>
   <div class="sheet" role="dialog" aria-label="শেয়ার কার্ড">
-    <img id="cardImg" alt="আপনার বয়সের শেয়ার কার্ড">
-    <button id="nativeShare" class="btn" type="button">📤 শেয়ার করুন</button>
-    <a id="downloadBtn" class="btn ghost" download="amar-boyos.png">⬇️ ছবি ডাউনলোড</a>
-    <button id="copyBtn" class="btn ghost" type="button">🔗 লেখা ও লিংক কপি</button>
+    <img id="cardImg" alt="আপনার শেয়ার কার্ড">
+    <p class="small center">শেয়ার করলে বন্ধুরা পোস্টে চাপ দিয়ে সরাসরি এই অ্যাপে চলে আসবে</p>
+    <a id="fbShare" class="btn fb" target="_blank" rel="noopener">📘 ফেসবুকে শেয়ার করুন</a>
+    <a id="waShare" class="btn wa" target="_blank" rel="noopener">💬 WhatsApp-এ পাঠান</a>
+    <button id="nativeShare" class="btn ghost" type="button">📤 অন্য অ্যাপে শেয়ার (ছবিসহ)</button>
     <button id="closeModal" class="btn ghost" type="button">বন্ধ করুন</button>
   </div>
 </div>
 
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

@@ -210,7 +210,7 @@ if (typeof document !== 'undefined') {
 
   /* ---------- শেয়ার কার্ড ---------- */
   const FONT = '"Hind Siliguri", "Noto Sans Bengali", "Nirmala UI", sans-serif';
-  const siteUrl = () => location.host + location.pathname.replace(/index\.html$/, '');
+  const siteUrl = () => 'kamrul6888.github.io/age-calculator';
 
   function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
@@ -257,7 +257,8 @@ if (typeof document !== 'undefined') {
     ctx.font = `700 200px ${FONT}`;
     ctx.fillText(`${bn(r.age.years)} বছর`, W / 2, 560);
     ctx.font = `600 72px ${FONT}`;
-    ctx.fillText(`${bn(r.age.months)} মাস ${bn(r.age.days)} দিন`, W / 2, 670);
+    const rest = [r.age.months ? `${bn(r.age.months)} মাস` : '', r.age.days ? `${bn(r.age.days)} দিন` : ''].filter(Boolean).join(' ');
+    ctx.fillText(rest || 'আজ জন্মদিন 🎉', W / 2, 670);
     ctx.fillStyle = 'rgba(255,255,255,0.16)';
     roundRect(ctx, 90, 740, W - 180, 330, 36); ctx.fill();
     ctx.fillStyle = '#fff';
@@ -306,17 +307,17 @@ if (typeof document !== 'undefined') {
     return c;
   }
 
+  const SITE = 'https://kamrul6888.github.io/age-calculator/';
   const CARDS = {
     age: {
       draw: drawAgeCard, file: 'amar-boyos.png',
-      text: () => `আমার বয়স ${ageText(last.r.age)}! পৃথিবীতে কাটিয়েছি ${bnNum(last.r.totalDays)} দিন। আপনার বয়স কত জেনে নিন: https://${siteUrl()}`,
+      text: () => `আমার বয়স ${ageText(last.r.age)}! পৃথিবীতে কাটিয়েছি ${bnNum(last.r.totalDays)} দিন 🎂 আপনার বয়স কত? এক চাপে জেনে নিন 👇`,
     },
     fun: {
       draw: drawFunCard, file: 'amar-mojar-hisab.png',
-      text: () => `জন্মের পর থেকে আমার হৃদয় স্পন্দিত হয়েছে প্রায় ${bnNum(last.r.heartbeats)} বার, নিঃশ্বাস নিয়েছি প্রায় ${bnNum(last.r.breaths)} বার! 🤯 আপনারটা দেখুন: https://${siteUrl()}`,
+      text: () => `জন্মের পর থেকে আমার হৃদয় স্পন্দিত হয়েছে প্রায় ${bnNum(last.r.heartbeats)} বার, নিঃশ্বাস নিয়েছি প্রায় ${bnNum(last.r.breaths)} বার! 🤯 আপনার হিসাব দেখুন 👇`,
     },
   };
-  let currentText = '';
 
   async function openCard(kind, btn) {
     if (!last) return;
@@ -326,15 +327,25 @@ if (typeof document !== 'undefined') {
     try {
       const canvas = await card.draw();
       const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
-      const url = URL.createObjectURL(blob);
-      currentText = card.text();
-      $('cardImg').src = url;
-      $('downloadBtn').href = url;
-      $('downloadBtn').setAttribute('download', card.file);
-      $('modal').hidden = false;
+      const text = card.text();
+      $('cardImg').src = URL.createObjectURL(blob);
+
+      // ফেসবুক: লিংক শেয়ার — পোস্টে চাপ দিলে সরাসরি অ্যাপে আসবে
+      $('fbShare').href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(SITE);
+      // WhatsApp: লেখা + লিংক
+      $('waShare').href = 'https://wa.me/?text=' + encodeURIComponent(`${text}\n${SITE}`);
+
+      // ফোনের নিজের শেয়ার তালিকা: সম্ভব হলে ছবি + লেখা + লিংক, না হলে লেখা + লিংক
       const file = new File([blob], card.file, { type: 'image/png' });
-      $('nativeShare').hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
-      $('nativeShare').onclick = () => navigator.share({ files: [file], text: currentText }).catch(() => {});
+      const withImage = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+      $('nativeShare').hidden = !navigator.share;
+      $('nativeShare').textContent = withImage ? '📤 অন্য অ্যাপে শেয়ার (ছবিসহ)' : '📤 অন্য অ্যাপে শেয়ার';
+      $('nativeShare').onclick = () => {
+        const data = withImage ? { files: [file], text: `${text}\n${SITE}` } : { text, url: SITE };
+        navigator.share(data).catch(() => {});
+      };
+
+      $('modal').hidden = false;
     } finally {
       btn.disabled = false; btn.textContent = label;
     }
@@ -342,12 +353,6 @@ if (typeof document !== 'undefined') {
 
   $('shareBtn').addEventListener('click', (e) => openCard('age', e.currentTarget));
   $('shareFunBtn').addEventListener('click', (e) => openCard('fun', e.currentTarget));
-
-  $('copyBtn').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(currentText); $('copyBtn').textContent = '✅ কপি হয়েছে'; }
-    catch (e) { $('copyBtn').textContent = 'কপি করা যায়নি'; }
-    setTimeout(() => { $('copyBtn').textContent = '🔗 লেখা ও লিংক কপি'; }, 2000);
-  });
   $('closeModal').addEventListener('click', () => { $('modal').hidden = true; });
   $('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') $('modal').hidden = true; });
 
