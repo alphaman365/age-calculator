@@ -210,7 +210,7 @@ if (typeof document !== 'undefined') {
 
   /* ---------- শেয়ার কার্ড ---------- */
   const FONT = '"Hind Siliguri", "Noto Sans Bengali", "Nirmala UI", sans-serif';
-  const siteUrl = () => 'kamrul6888.github.io/age-calculator';
+  const siteUrl = () => 'alphaman365.github.io/age-calculator';
 
   function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
@@ -308,7 +308,7 @@ if (typeof document !== 'undefined') {
   }
 
   // প্রিভিউ ছবি বদলালে ?v= নম্বর বাড়াবেন (index.html-এর og:url-এও), তাহলে ফেসবুক নতুন ছবি নেবে
-  const SITE = 'https://kamrul6888.github.io/age-calculator/?v=2';
+  const SITE = 'https://alphaman365.github.io/age-calculator/?v=3';
   const CARDS = {
     age: {
       draw: drawAgeCard, file: 'amar-boyos.png',
