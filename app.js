@@ -307,7 +307,8 @@ if (typeof document !== 'undefined') {
     return c;
   }
 
-  const SITE = 'https://kamrul6888.github.io/age-calculator/';
+  // প্রিভিউ ছবি বদলালে ?v= নম্বর বাড়াবেন (index.html-এর og:url-এও), তাহলে ফেসবুক নতুন ছবি নেবে
+  const SITE = 'https://kamrul6888.github.io/age-calculator/?v=2';
   const CARDS = {
     age: {
       draw: drawAgeCard, file: 'amar-boyos.png',
