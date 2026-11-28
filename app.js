@@ -222,33 +222,42 @@ if (typeof document !== 'undefined') {
     ctx.closePath();
   }
 
-  async function drawCard() {
+  async function newCanvas() {
     try { await Promise.all([document.fonts.load(`700 80px ${FONT}`), document.fonts.load(`400 40px ${FONT}`)]); } catch (e) { /* নিজের ফন্টেই চলবে */ }
-    const { r, name } = last;
     const W = 1080, H = 1350;
     const c = document.createElement('canvas');
     c.width = W; c.height = H;
     const ctx = c.getContext('2d');
-
     const g = ctx.createLinearGradient(0, 0, W, H);
     g.addColorStop(0, '#4338ca'); g.addColorStop(0.55, '#7c3aed'); g.addColorStop(1, '#db2777');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-
     ctx.globalAlpha = 0.12; ctx.fillStyle = '#fff';
     ctx.beginPath(); ctx.arc(960, 120, 260, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(80, 1240, 220, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = 1;
-
     ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+    return { c, ctx, W, H };
+  }
+
+  function footer(ctx, W, line) {
+    ctx.fillStyle = '#fff';
+    ctx.font = `500 46px ${FONT}`;
+    ctx.fillText(line, W / 2, 1180);
+    ctx.font = `700 44px ${FONT}`;
+    ctx.fillText(siteUrl(), W / 2, 1250);
+  }
+
+  // কার্ড ১: বয়স
+  async function drawAgeCard() {
+    const { r, name } = last;
+    const { c, ctx, W } = await newCanvas();
     ctx.font = `120px ${FONT}`; ctx.fillText('🎂', W / 2, 220);
     ctx.font = `600 58px ${FONT}`;
     ctx.fillText(name ? `${name}-এর বয়স` : 'আমার বয়স', W / 2, 330);
-
     ctx.font = `700 200px ${FONT}`;
     ctx.fillText(`${bn(r.age.years)} বছর`, W / 2, 560);
     ctx.font = `600 72px ${FONT}`;
     ctx.fillText(`${bn(r.age.months)} মাস ${bn(r.age.days)} দিন`, W / 2, 670);
-
     ctx.fillStyle = 'rgba(255,255,255,0.16)';
     roundRect(ctx, 90, 740, W - 180, 330, 36); ctx.fill();
     ctx.fillStyle = '#fff';
@@ -258,37 +267,84 @@ if (typeof document !== 'undefined') {
     ctx.fillText(`${bnNum(r.totalDays)} দিন`, W / 2, 925);
     ctx.font = `400 42px ${FONT}`;
     ctx.fillText(r.next.daysLeft === 0 ? 'আজ আমার জন্মদিন! 🎉' : `পরের জন্মদিন আর ${bnNum(r.next.daysLeft)} দিন পর`, W / 2, 1020);
-
-    ctx.font = `500 46px ${FONT}`;
-    ctx.fillText('আপনার বয়স কত? জেনে নিন 👇', W / 2, 1180);
-    ctx.font = `700 44px ${FONT}`;
-    ctx.fillText(siteUrl(), W / 2, 1250);
+    footer(ctx, W, 'আপনার বয়স কত? জেনে নিন 👇');
     return c;
   }
 
-  const shareText = () => `আমার বয়স ${ageText(last.r.age)}! পৃথিবীতে কাটিয়েছি ${bnNum(last.r.totalDays)} দিন। আপনার বয়স কত জেনে নিন: https://${siteUrl()}`;
+  // কার্ড ২: মজার হিসাব
+  async function drawFunCard() {
+    const { r, name } = last;
+    const { c, ctx, W } = await newCanvas();
+    ctx.font = `100px ${FONT}`; ctx.fillText('🤯', W / 2, 190);
+    ctx.font = `700 60px ${FONT}`;
+    ctx.fillText(name ? `${name}-এর জীবনের মজার হিসাব` : 'আমার জীবনের মজার হিসাব', W / 2, 300, W - 120);
+    ctx.font = `400 40px ${FONT}`;
+    ctx.fillText(`বয়স ${ageText(r.age)}`, W / 2, 365);
 
-  $('shareBtn').addEventListener('click', async () => {
+    const items = [
+      ['❤️', 'হৃৎস্পন্দন', bnNum(r.heartbeats) + ' বার'],
+      ['🌬️', 'নিঃশ্বাস', bnNum(r.breaths) + ' বার'],
+      ['⏱️', 'মিনিট', bnNum(r.minutes)],
+      ['⏰', 'ঘণ্টা', bnNum(r.hours)],
+      ['🌍', 'দিন', bnNum(r.totalDays)],
+      ['🎂', 'জন্মবার', r.weekday],
+    ];
+    const bw = 430, bh = 210, gap = 40, x0 = (W - bw * 2 - gap) / 2, y0 = 405;
+    items.forEach(([icon, label, value], i) => {
+      const x = x0 + (i % 2) * (bw + gap), y = y0 + Math.floor(i / 2) * (bh + 22);
+      ctx.fillStyle = 'rgba(255,255,255,0.16)';
+      roundRect(ctx, x, y, bw, bh, 30); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = `52px ${FONT}`; ctx.fillText(icon, x + bw / 2, y + 64);
+      let size = 60;
+      ctx.font = `700 ${size}px ${FONT}`;
+      while (ctx.measureText(value).width > bw - 40 && size > 30) { size -= 4; ctx.font = `700 ${size}px ${FONT}`; }
+      ctx.fillText(value, x + bw / 2, y + 138);
+      ctx.font = `400 36px ${FONT}`; ctx.fillText(label, x + bw / 2, y + 186);
+    });
+    footer(ctx, W, 'আপনার হিসাব কত? দেখে নিন 👇');
+    return c;
+  }
+
+  const CARDS = {
+    age: {
+      draw: drawAgeCard, file: 'amar-boyos.png',
+      text: () => `আমার বয়স ${ageText(last.r.age)}! পৃথিবীতে কাটিয়েছি ${bnNum(last.r.totalDays)} দিন। আপনার বয়স কত জেনে নিন: https://${siteUrl()}`,
+    },
+    fun: {
+      draw: drawFunCard, file: 'amar-mojar-hisab.png',
+      text: () => `জন্মের পর থেকে আমার হৃদয় স্পন্দিত হয়েছে প্রায় ${bnNum(last.r.heartbeats)} বার, নিঃশ্বাস নিয়েছি প্রায় ${bnNum(last.r.breaths)} বার! 🤯 আপনারটা দেখুন: https://${siteUrl()}`,
+    },
+  };
+  let currentText = '';
+
+  async function openCard(kind, btn) {
     if (!last) return;
-    const btn = $('shareBtn');
+    const card = CARDS[kind];
+    const label = btn.textContent;
     btn.disabled = true; btn.textContent = 'কার্ড তৈরি হচ্ছে…';
     try {
-      const canvas = await drawCard();
+      const canvas = await card.draw();
       const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
       const url = URL.createObjectURL(blob);
+      currentText = card.text();
       $('cardImg').src = url;
       $('downloadBtn').href = url;
+      $('downloadBtn').setAttribute('download', card.file);
       $('modal').hidden = false;
-      const file = new File([blob], 'amar-boyos.png', { type: 'image/png' });
+      const file = new File([blob], card.file, { type: 'image/png' });
       $('nativeShare').hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
-      $('nativeShare').onclick = () => navigator.share({ files: [file], text: shareText() }).catch(() => {});
+      $('nativeShare').onclick = () => navigator.share({ files: [file], text: currentText }).catch(() => {});
     } finally {
-      btn.disabled = false; btn.textContent = '📸 শেয়ার কার্ড বানান';
+      btn.disabled = false; btn.textContent = label;
     }
-  });
+  }
+
+  $('shareBtn').addEventListener('click', (e) => openCard('age', e.currentTarget));
+  $('shareFunBtn').addEventListener('click', (e) => openCard('fun', e.currentTarget));
 
   $('copyBtn').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(shareText()); $('copyBtn').textContent = '✅ কপি হয়েছে'; }
+    try { await navigator.clipboard.writeText(currentText); $('copyBtn').textContent = '✅ কপি হয়েছে'; }
     catch (e) { $('copyBtn').textContent = 'কপি করা যায়নি'; }
     setTimeout(() => { $('copyBtn').textContent = '🔗 লেখা ও লিংক কপি'; }, 2000);
   });

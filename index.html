@@ -78,6 +78,8 @@
   .row span:last-child { text-align: right; font-weight: 600; }
   .small { color: var(--muted); font-size: 13.5px; }
   .ad-slot { display: flex; justify-content: center; margin: 16px auto 0; overflow: hidden; }
+  #ad-top { margin: 0 auto; padding: 6px 0; }
+  #ad-top:not(.filled) { padding: 0; }
   .ad-slot:not(.filled) { margin: 0; }
   @media (min-width: 760px) {
     /* বড় স্ক্রিনে ৭২৮ চওড়া ব্যানারের জন্য জায়গা */
@@ -97,6 +99,7 @@
 </style>
 </head>
 <body>
+<div id="ad-top" class="ad-slot"></div>
 <header>
   <h1>🎂 বয়স ক্যালকুলেটর</h1>
   <p>জন্মতারিখ দিন, জেনে নিন আপনার সঠিক বয়স</p>
@@ -116,8 +119,6 @@
     <p id="error" role="alert"></p>
   </form>
 
-  <div id="ad-top" class="ad-slot"></div>
-
   <section id="result" class="card" hidden aria-live="polite">
     <div class="hero">
       <div class="k">আপনার বয়স</div>
@@ -131,6 +132,7 @@
 
     <h2>আরও কিছু মজার হিসাব</h2>
     <div id="stats" class="grid"></div>
+    <button id="shareFunBtn" class="btn" type="button">🤯 মজার হিসাব শেয়ার করুন</button>
 
     <h2>অন্য ক্যালেন্ডারে জন্মতারিখ</h2>
     <div class="row"><span>বঙ্গাব্দ</span><span id="bangla"></span></div>
