@@ -1,0 +1,335 @@
+'use strict';
+
+/* ============================================================
+   বিজ্ঞাপনের সেটিং — নতুন কোড পেলে শুধু এখানে বদলাতে হবে
+   ============================================================ */
+const ADS = {
+  // ৭২৮×৯০ ব্যানার: শুধু বড় স্ক্রিনে (কম্পিউটার/ট্যাবলেট) দেখাবে
+  wide: { key: '128d2735609e6f64caaab5e680a7ad41', src: 'https://brijmohan.org/22/128d2735609e6f64caaab5e680a7ad41', width: 728, height: 90 },
+  // ৩২০×৫০ বা ৩০০×২৫০ মোবাইল ব্যানারের কোড পেলে এখানে বসবে
+  mobile: null,
+};
+
+/* ============================================================
+   হিসাবের অংশ (এখানে কোনো স্ক্রিন বা বাটনের কাজ নেই)
+   ============================================================ */
+const BN_DIGITS = '০১২৩৪৫৬৭৮৯';
+const bn = (s) => String(s).replace(/\d/g, (d) => BN_DIGITS[d]);
+const bnNum = (n) => bn(Math.round(n).toLocaleString('en-IN'));
+
+const WEEKDAYS = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
+const EN_MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+const BN_MONTHS = ['বৈশাখ', 'জ্যৈষ্ঠ', 'আষাঢ়', 'শ্রাবণ', 'ভাদ্র', 'আশ্বিন', 'কার্তিক', 'অগ্রহায়ণ', 'পৌষ', 'মাঘ', 'ফাল্গুন', 'চৈত্র'];
+const HIJRI_MONTHS = ['মুহাররম', 'সফর', 'রবিউল আউয়াল', 'রবিউস সানি', 'জমাদিউল আউয়াল', 'জমাদিউস সানি', 'রজব', 'শাবান', 'রমজান', 'শাওয়াল', 'জিলকদ', 'জিলহজ'];
+
+const isLeap = (y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+const dim = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate(); // m: ১-১২
+const toUTC = (a) => Date.UTC(a.y, a.m - 1, a.d);
+const cmp = (a, b) => toUTC(a) - toUTC(b);
+const daysBetween = (a, b) => Math.round((toUTC(b) - toUTC(a)) / 86400000);
+
+function parseISO(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+  if (!m) return null;
+  const d = { y: +m[1], m: +m[2], d: +m[3] };
+  if (d.m < 1 || d.m > 12 || d.d < 1 || d.d > dim(d.y, d.m)) return null;
+  return d;
+}
+
+function todayLocal(now = new Date()) {
+  return { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() };
+}
+
+// জন্মতারিখ থেকে নির্দিষ্ট মাস পরের তারিখ; মাসে দিন কম হলে শেষ দিন ধরা হয় (যেমন ২৯ ফেব্রুয়ারি → ২৮ ফেব্রুয়ারি)
+function addMonthsClamped(b, months) {
+  const total = b.y * 12 + (b.m - 1) + months;
+  const y = Math.floor(total / 12);
+  const m = (total % 12) + 1;
+  return { y, m, d: Math.min(b.d, dim(y, m)) };
+}
+
+function ageYMD(birth, today) {
+  let months = (today.y - birth.y) * 12 + (today.m - birth.m);
+  let anchor = addMonthsClamped(birth, months);
+  if (cmp(anchor, today) > 0) {
+    months -= 1;
+    anchor = addMonthsClamped(birth, months);
+  }
+  return { years: Math.floor(months / 12), months: months % 12, days: daysBetween(anchor, today) };
+}
+
+function nextBirthday(birth, today) {
+  let next = { y: today.y, m: birth.m, d: Math.min(birth.d, dim(today.y, birth.m)) };
+  if (cmp(next, today) < 0) {
+    const y = today.y + 1;
+    next = { y, m: birth.m, d: Math.min(birth.d, dim(y, birth.m)) };
+  }
+  return { date: next, daysLeft: daysBetween(today, next), turning: next.y - birth.y };
+}
+
+// বাংলাদেশের সংশোধিত বঙ্গাব্দ (২০১৯ থেকে): ১৪ এপ্রিল = ১ বৈশাখ
+function toBangla(date) {
+  let gy = date.y;
+  if (cmp(date, { y: gy, m: 4, d: 14 }) < 0) gy -= 1;
+  const start = { y: gy, m: 4, d: 14 };
+  const lens = [31, 31, 31, 31, 31, 31, 30, 30, 30, 30, isLeap(gy + 1) ? 30 : 29, 30];
+  let n = daysBetween(start, date);
+  let i = 0;
+  while (n >= lens[i]) { n -= lens[i]; i += 1; }
+  return { y: gy - 593, m: i, d: n + 1 };
+}
+
+let hijriFmt = null;
+function toHijri(date) {
+  if (hijriFmt === null) {
+    hijriFmt = false;
+    for (const cal of ['islamic-umalqura', 'islamic-civil', 'islamic']) {
+      try {
+        const f = new Intl.DateTimeFormat('en-US-u-ca-' + cal, { timeZone: 'UTC', year: 'numeric', month: 'numeric', day: 'numeric' });
+        if (f.resolvedOptions().calendar.startsWith('islamic')) { hijriFmt = f; break; }
+      } catch (e) { /* পরেরটা চেষ্টা */ }
+    }
+  }
+  if (!hijriFmt) return null;
+  const parts = {};
+  for (const p of hijriFmt.formatToParts(new Date(toUTC(date)))) parts[p.type] = p.value;
+  const y = parseInt(parts.year, 10), m = parseInt(parts.month, 10), d = parseInt(parts.day, 10);
+  if (!y || !m || !d) return null;
+  return { y, m, d };
+}
+
+function hijriAge(hb, ht) {
+  let y = ht.y - hb.y, m = ht.m - hb.m, d = ht.d - hb.d;
+  if (d < 0) { m -= 1; d += 30; }
+  if (m < 0) { y -= 1; m += 12; }
+  return { years: y, months: m, days: d };
+}
+
+function calculate(birth, today) {
+  if (cmp(birth, today) > 0) return { error: 'জন্মতারিখ ভবিষ্যতের হতে পারে না।' };
+  if (birth.y < 1900) return { error: '১৯০০ সালের পরের তারিখ দিন।' };
+  const totalDays = daysBetween(birth, today);
+  const minutes = totalDays * 24 * 60;
+  const hb = toHijri(birth), ht = toHijri(today);
+  const age = ageYMD(birth, today);
+  return {
+    age,
+    totalDays,
+    weeks: Math.floor(totalDays / 7),
+    months: age.years * 12 + age.months,
+    hours: totalDays * 24,
+    minutes,
+    heartbeats: minutes * 72,
+    breaths: minutes * 16,
+    weekday: WEEKDAYS[new Date(toUTC(birth)).getUTCDay()],
+    next: nextBirthday(birth, today),
+    bangla: toBangla(birth),
+    hijri: hb,
+    hijriAge: hb && ht ? hijriAge(hb, ht) : null,
+  };
+}
+
+const ageText = (a) => {
+  const parts = [`${bn(a.years)} বছর`];
+  if (a.months) parts.push(`${bn(a.months)} মাস`);
+  if (a.days || (!a.months && !a.years)) parts.push(`${bn(a.days)} দিন`);
+  return parts.join(' ');
+};
+
+if (typeof module !== 'undefined') {
+  module.exports = { calculate, ageYMD, nextBirthday, toBangla, toHijri, parseISO, bn, bnNum, ageText };
+}
+
+/* ============================================================
+   স্ক্রিন আর বাটনের কাজ
+   ============================================================ */
+if (typeof document !== 'undefined') {
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* না হলেও চলবে */ } },
+  };
+  let last = null;
+
+  const dateInput = $('birth');
+  const t = todayLocal();
+  dateInput.max = `${t.y}-${String(t.m).padStart(2, '0')}-${String(t.d).padStart(2, '0')}`;
+  dateInput.value = store.get('birth') || '';
+  $('name').value = store.get('name') || '';
+
+  function stat(label, value) {
+    return `<div class="stat"><div class="v">${value}</div><div class="l">${label}</div></div>`;
+  }
+
+  function render(scroll = true) {
+    const birth = parseISO(dateInput.value);
+    const err = $('error');
+    if (!birth) { err.textContent = 'জন্মতারিখ বেছে নিন।'; $('result').hidden = true; return; }
+    const r = calculate(birth, todayLocal());
+    if (r.error) { err.textContent = r.error; $('result').hidden = true; return; }
+    err.textContent = '';
+    store.set('birth', dateInput.value);
+    store.set('name', $('name').value.trim());
+    last = { birth, r, name: $('name').value.trim() };
+
+    $('ageMain').textContent = ageText(r.age);
+    $('bornOn').textContent = `জন্ম: ${bn(birth.d)} ${EN_MONTHS[birth.m - 1]} ${bn(birth.y)}, ${r.weekday}`;
+
+    const nb = r.next;
+    $('nextBday').innerHTML = nb.daysLeft === 0
+      ? `🎉 <b>আজ আপনার জন্মদিন!</b> শুভ ${bn(nb.turning)}তম জন্মদিন।`
+      : `🎂 পরের জন্মদিন আর <b>${bnNum(nb.daysLeft)} দিন</b> পর (${bn(nb.date.d)} ${EN_MONTHS[nb.date.m - 1]})। তখন বয়স হবে ${bn(nb.turning)} বছর।`;
+
+    $('stats').innerHTML = [
+      stat('মোট মাস', bnNum(r.months)),
+      stat('মোট সপ্তাহ', bnNum(r.weeks)),
+      stat('মোট দিন', bnNum(r.totalDays)),
+      stat('মোট ঘণ্টা', bnNum(r.hours)),
+      stat('মোট মিনিট', bnNum(r.minutes)),
+      stat('হৃৎস্পন্দন (প্রায়)', bnNum(r.heartbeats)),
+      stat('নিঃশ্বাস (প্রায়)', bnNum(r.breaths)),
+      stat('জন্মবার', r.weekday),
+    ].join('');
+
+    const b = r.bangla;
+    $('bangla').textContent = `${bn(b.d)} ${BN_MONTHS[b.m]} ${bn(b.y)} বঙ্গাব্দ`;
+    if (r.hijri) {
+      const h = r.hijri, ha = r.hijriAge;
+      $('hijri').textContent = `${bn(h.d)} ${HIJRI_MONTHS[h.m - 1]} ${bn(h.y)} হিজরি`;
+      $('hijriAge').textContent = `হিজরি হিসাবে বয়স প্রায় ${ageText(ha)}`;
+      $('hijriRow').hidden = false;
+    } else {
+      $('hijriRow').hidden = true;
+    }
+
+    $('result').hidden = false;
+    if (scroll) $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  $('form').addEventListener('submit', (e) => { e.preventDefault(); render(); });
+
+  /* ---------- শেয়ার কার্ড ---------- */
+  const FONT = '"Hind Siliguri", "Noto Sans Bengali", "Nirmala UI", sans-serif';
+  const siteUrl = () => location.host + location.pathname.replace(/index\.html$/, '');
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  async function drawCard() {
+    try { await Promise.all([document.fonts.load(`700 80px ${FONT}`), document.fonts.load(`400 40px ${FONT}`)]); } catch (e) { /* নিজের ফন্টেই চলবে */ }
+    const { r, name } = last;
+    const W = 1080, H = 1350;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+
+    const g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#4338ca'); g.addColorStop(0.55, '#7c3aed'); g.addColorStop(1, '#db2777');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    ctx.globalAlpha = 0.12; ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(960, 120, 260, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(80, 1240, 220, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+
+    ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+    ctx.font = `120px ${FONT}`; ctx.fillText('🎂', W / 2, 220);
+    ctx.font = `600 58px ${FONT}`;
+    ctx.fillText(name ? `${name}-এর বয়স` : 'আমার বয়স', W / 2, 330);
+
+    ctx.font = `700 200px ${FONT}`;
+    ctx.fillText(`${bn(r.age.years)} বছর`, W / 2, 560);
+    ctx.font = `600 72px ${FONT}`;
+    ctx.fillText(`${bn(r.age.months)} মাস ${bn(r.age.days)} দিন`, W / 2, 670);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    roundRect(ctx, 90, 740, W - 180, 330, 36); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = `400 44px ${FONT}`;
+    ctx.fillText('পৃথিবীতে কাটিয়েছি', W / 2, 820);
+    ctx.font = `700 96px ${FONT}`;
+    ctx.fillText(`${bnNum(r.totalDays)} দিন`, W / 2, 925);
+    ctx.font = `400 42px ${FONT}`;
+    ctx.fillText(r.next.daysLeft === 0 ? 'আজ আমার জন্মদিন! 🎉' : `পরের জন্মদিন আর ${bnNum(r.next.daysLeft)} দিন পর`, W / 2, 1020);
+
+    ctx.font = `500 46px ${FONT}`;
+    ctx.fillText('আপনার বয়স কত? জেনে নিন 👇', W / 2, 1180);
+    ctx.font = `700 44px ${FONT}`;
+    ctx.fillText(siteUrl(), W / 2, 1250);
+    return c;
+  }
+
+  const shareText = () => `আমার বয়স ${ageText(last.r.age)}! পৃথিবীতে কাটিয়েছি ${bnNum(last.r.totalDays)} দিন। আপনার বয়স কত জেনে নিন: https://${siteUrl()}`;
+
+  $('shareBtn').addEventListener('click', async () => {
+    if (!last) return;
+    const btn = $('shareBtn');
+    btn.disabled = true; btn.textContent = 'কার্ড তৈরি হচ্ছে…';
+    try {
+      const canvas = await drawCard();
+      const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
+      const url = URL.createObjectURL(blob);
+      $('cardImg').src = url;
+      $('downloadBtn').href = url;
+      $('modal').hidden = false;
+      const file = new File([blob], 'amar-boyos.png', { type: 'image/png' });
+      $('nativeShare').hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
+      $('nativeShare').onclick = () => navigator.share({ files: [file], text: shareText() }).catch(() => {});
+    } finally {
+      btn.disabled = false; btn.textContent = '📸 শেয়ার কার্ড বানান';
+    }
+  });
+
+  $('copyBtn').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(shareText()); $('copyBtn').textContent = '✅ কপি হয়েছে'; }
+    catch (e) { $('copyBtn').textContent = 'কপি করা যায়নি'; }
+    setTimeout(() => { $('copyBtn').textContent = '🔗 লেখা ও লিংক কপি'; }, 2000);
+  });
+  $('closeModal').addEventListener('click', () => { $('modal').hidden = true; });
+  $('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') $('modal').hidden = true; });
+
+  /* ---------- ইনস্টল বাটন ---------- */
+  let installEvt = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('installBtn').hidden = false; });
+  $('installBtn').addEventListener('click', async () => {
+    if (!installEvt) return;
+    installEvt.prompt();
+    await installEvt.userChoice.catch(() => {});
+    installEvt = null; $('installBtn').hidden = true;
+  });
+  window.addEventListener('appinstalled', () => { $('installBtn').hidden = true; });
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  /* ---------- বিজ্ঞাপন ---------- */
+  function placeBanner(slot, ad) {
+    if (!slot || !ad || slot.dataset.filled) return;
+    if (slot.clientWidth < ad.width) return; // জায়গা না থাকলে বসাবে না, যাতে স্ক্রিন ভেঙে না যায়
+    const f = document.createElement('iframe');
+    f.width = ad.width; f.height = ad.height;
+    f.setAttribute('scrolling', 'no');
+    f.setAttribute('title', 'বিজ্ঞাপন');
+    f.style.border = '0';
+    f.srcdoc = `<!DOCTYPE html><html><body style="margin:0"><script>atOptions={'key':'${ad.key}','format':'iframe','height':${ad.height},'width':${ad.width},'params':{}};<\/script><script data-cfasync="false" src="${ad.src}"><\/script></body></html>`;
+    slot.appendChild(f);
+    slot.dataset.filled = '1';
+    slot.classList.add('filled');
+  }
+  function loadAds() {
+    // একই বিজ্ঞাপন কোড এক পাতায় একবারই বসানো হয়
+    const wide = window.innerWidth >= 760;
+    placeBanner($('ad-top'), wide ? ADS.wide : ADS.mobile);
+  }
+  if (document.readyState === 'complete') loadAds(); else window.addEventListener('load', loadAds);
+
+  if (dateInput.value) render(false);
+}

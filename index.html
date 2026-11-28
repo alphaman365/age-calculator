@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>বয়স ক্যালকুলেটর — আপনার বয়স কত?</title>
+<meta name="description" content="জন্মতারিখ দিন, জেনে নিন আপনার সঠিক বয়স — বছর, মাস, দিন, বঙ্গাব্দ ও হিজরি হিসাবে। পরের জন্মদিনের কাউন্টডাউন আর শেয়ার কার্ড।">
+<meta name="theme-color" content="#5b21b6">
+<meta property="og:title" content="আপনার বয়স কত? জেনে নিন এক চাপে">
+<meta property="og:description" content="বছর, মাস, দিন — পৃথিবীতে কত দিন কাটালেন, পরের জন্মদিন কবে, বঙ্গাব্দ ও হিজরি হিসাবেও।">
+<meta property="og:type" content="website">
+<meta property="og:image" content="icons/icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f3ff; --card: #ffffff; --text: #1f1b2e; --muted: #6b6480;
+    --brand: #6d28d9; --brand2: #db2777; --line: #e9e5f5; --soft: #f3effe;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #120f1c; --card: #1c1830; --text: #f1edfb; --muted: #a59fbd; --line: #2d2845; --soft: #251f3d; }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; font-family: "Hind Siliguri", "Noto Sans Bengali", "Nirmala UI", system-ui, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.55; font-size: 17px;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 0 16px 40px; }
+  header {
+    background: linear-gradient(135deg, #4338ca, #7c3aed 55%, #db2777);
+    color: #fff; padding: 28px 16px 64px; text-align: center;
+  }
+  header h1 { margin: 0; font-size: 30px; font-weight: 700; }
+  header p { margin: 6px 0 0; opacity: .9; font-size: 16px; }
+  .card {
+    background: var(--card); border-radius: 20px; padding: 20px;
+    box-shadow: 0 6px 24px rgba(60, 30, 120, .08); border: 1px solid var(--line);
+  }
+  #form { margin-top: -44px; }
+  label { display: block; font-weight: 600; margin: 0 0 6px; }
+  .field { margin-bottom: 14px; }
+  .hint { color: var(--muted); font-weight: 400; font-size: 14px; }
+  input {
+    width: 100%; font: inherit; font-size: 18px; padding: 12px 14px; border-radius: 12px;
+    border: 1.5px solid var(--line); background: var(--soft); color: var(--text); min-height: 50px;
+  }
+  input:focus { outline: none; border-color: var(--brand); }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; border: 0; border-radius: 14px; padding: 14px 16px; min-height: 52px;
+    font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; text-decoration: none;
+    background: linear-gradient(135deg, var(--brand), var(--brand2)); color: #fff;
+  }
+  .btn.ghost { background: var(--soft); color: var(--brand); border: 1.5px solid var(--line); }
+  .btn:disabled { opacity: .6; }
+  #error { color: #dc2626; min-height: 1.2em; margin: 8px 0 0; font-size: 15px; }
+  #result { margin-top: 16px; }
+  .hero { text-align: center; padding: 8px 0 4px; }
+  .hero .k { color: var(--muted); font-size: 15px; }
+  #ageMain {
+    font-size: 34px; font-weight: 700; margin: 2px 0; line-height: 1.3;
+    background: linear-gradient(135deg, var(--brand), var(--brand2)); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  #bornOn { color: var(--muted); font-size: 15px; }
+  .note { background: var(--soft); border-radius: 14px; padding: 12px 14px; margin: 14px 0; font-size: 16px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+  .stat { background: var(--soft); border-radius: 14px; padding: 12px; text-align: center; }
+  .stat .v { font-weight: 700; font-size: 19px; word-break: break-word; }
+  .stat .l { color: var(--muted); font-size: 13.5px; }
+  h2 { font-size: 18px; margin: 18px 0 8px; }
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .row span:first-child { color: var(--muted); }
+  .row span:last-child { text-align: right; font-weight: 600; }
+  .small { color: var(--muted); font-size: 13.5px; }
+  .ad-slot { display: flex; justify-content: center; margin: 16px auto 0; overflow: hidden; }
+  .ad-slot:not(.filled) { margin: 0; }
+  @media (min-width: 760px) {
+    /* বড় স্ক্রিনে ৭২৮ চওড়া ব্যানারের জন্য জায়গা */
+    .ad-slot { width: 728px; position: relative; left: 50%; transform: translateX(-50%); }
+  }
+  footer { text-align: center; color: var(--muted); font-size: 14px; margin-top: 28px; }
+  #installBtn { margin-top: 14px; }
+  #modal {
+    position: fixed; inset: 0; background: rgba(10, 5, 25, .7); z-index: 50;
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  #modal[hidden] { display: none; }
+  .sheet { background: var(--card); border-radius: 20px; padding: 16px; width: 100%; max-width: 420px; max-height: 92vh; overflow: auto; }
+  .sheet img { width: 100%; border-radius: 14px; display: block; }
+  .sheet .btn { margin-top: 10px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎂 বয়স ক্যালকুলেটর</h1>
+  <p>জন্মতারিখ দিন, জেনে নিন আপনার সঠিক বয়স</p>
+</header>
+
+<main class="wrap">
+  <form id="form" class="card" novalidate>
+    <div class="field">
+      <label for="name">আপনার নাম <span class="hint">(ঐচ্ছিক, শেয়ার কার্ডে দেখাবে)</span></label>
+      <input id="name" type="text" maxlength="30" autocomplete="given-name" placeholder="যেমন: হামিদ">
+    </div>
+    <div class="field">
+      <label for="birth">জন্মতারিখ</label>
+      <input id="birth" type="date" min="1900-01-01" required>
+    </div>
+    <button class="btn" type="submit">বয়স বের করুন</button>
+    <p id="error" role="alert"></p>
+  </form>
+
+  <div id="ad-top" class="ad-slot"></div>
+
+  <section id="result" class="card" hidden aria-live="polite">
+    <div class="hero">
+      <div class="k">আপনার বয়স</div>
+      <div id="ageMain"></div>
+      <div id="bornOn"></div>
+    </div>
+
+    <div id="nextBday" class="note"></div>
+
+    <button id="shareBtn" class="btn" type="button">📸 শেয়ার কার্ড বানান</button>
+
+    <h2>আরও কিছু মজার হিসাব</h2>
+    <div id="stats" class="grid"></div>
+
+    <h2>অন্য ক্যালেন্ডারে জন্মতারিখ</h2>
+    <div class="row"><span>বঙ্গাব্দ</span><span id="bangla"></span></div>
+    <div id="hijriRow">
+      <div class="row"><span>হিজরি (আনুমানিক)</span><span id="hijri"></span></div>
+      <p class="small" id="hijriAge"></p>
+      <p class="small">হিজরি তারিখ হিসাব করে বের করা। চাঁদ দেখার উপর নির্ভর করে ১ দিন এদিক-ওদিক হতে পারে।</p>
+    </div>
+    <p class="small">হৃৎস্পন্দন (মিনিটে ৭২ বার) আর নিঃশ্বাস (মিনিটে ১৬ বার) গড় হিসাবে আনুমানিক।</p>
+  </section>
+
+  <div id="ad-bottom" class="ad-slot"></div>
+
+  <footer>
+    <button id="installBtn" class="btn ghost" type="button" hidden>📲 অ্যাপটি ফোনে ইনস্টল করুন</button>
+    <p>আপনার তথ্য শুধু আপনার ফোনেই থাকে, কোথাও পাঠানো হয় না।</p>
+  </footer>
+</main>
+
+<div id="modal" hidden>
+  <div class="sheet" role="dialog" aria-label="শেয়ার কার্ড">
+    <img id="cardImg" alt="আপনার বয়সের শেয়ার কার্ড">
+    <button id="nativeShare" class="btn" type="button">📤 শেয়ার করুন</button>
+    <a id="downloadBtn" class="btn ghost" download="amar-boyos.png">⬇️ ছবি ডাউনলোড</a>
+    <button id="copyBtn" class="btn ghost" type="button">🔗 লেখা ও লিংক কপি</button>
+    <button id="closeModal" class="btn ghost" type="button">বন্ধ করুন</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
