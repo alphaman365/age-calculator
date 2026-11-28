@@ -1,6 +1,6 @@
 // অফলাইনে চালানোর জন্য অ্যাপের ফাইলগুলো ফোনে রেখে দেয়।
 // অ্যাপ আপডেট করলে নিচের সংস্করণ নম্বর বাড়াতে হবে।
-const CACHE = 'boyos-v1';
+const CACHE = 'boyos-v2';
 const FILES = ['./', './index.html', './app.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
