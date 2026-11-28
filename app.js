@@ -329,7 +329,10 @@ if (typeof document !== 'undefined') {
       const canvas = await card.draw();
       const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
       const text = card.text();
-      $('cardImg').src = URL.createObjectURL(blob);
+      const imgUrl = URL.createObjectURL(blob);
+      $('cardImg').src = imgUrl;
+      $('downloadBtn').href = imgUrl;
+      $('downloadBtn').setAttribute('download', card.file);
 
       // ফেসবুক: লিংক শেয়ার — পোস্টে চাপ দিলে সরাসরি অ্যাপে আসবে
       $('fbShare').href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(SITE);
